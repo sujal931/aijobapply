@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AutoApply AI — Autonomous job application agent that finds, evaluates, and prepares personalized applications based on your resume.">
+  <title>AutoApply AI — Autonomous Job Application Agent</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- ===== HEADER ===== -->
+    <header class="app-header">
+      <div class="app-logo">
+        <div class="logo-icon">🚀</div>
+        <div class="logo-text">
+          <h1>AutoApply AI</h1>
+          <span>Autonomous Application Agent</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="status-indicator">
+          <div class="status-dot"></div>
+          <span id="statusText">Ready</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="refreshStats()" title="Refresh">🔄</button>
+      </div>
+    </header>
+
+    <!-- ===== STATS OVERVIEW ===== -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card accent">
+        <div class="stat-label">Total Applications</div>
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-sub">All tracked jobs</div>
+      </div>
+      <div class="stat-card success">
+        <div class="stat-label">Strong Matches</div>
+        <div class="stat-value" id="statStrong">0</div>
+        <div class="stat-sub">Score ≥ 80</div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-label">Drafts Ready</div>
+        <div class="stat-value" id="statDrafts">0</div>
+        <div class="stat-sub">Emails & cover letters</div>
+      </div>
+      <div class="stat-card warning">
+        <div class="stat-label">Pending Review</div>
+        <div class="stat-value" id="statPending">0</div>
+        <div class="stat-sub">Awaiting approval</div>
+      </div>
+      <div class="stat-card info">
+        <div class="stat-label">Avg Match Score</div>
+        <div class="stat-value" id="statAvg">0</div>
+        <div class="stat-sub">Across all jobs</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="stat-label">Applied</div>
+        <div class="stat-value" id="statApplied">0</div>
+        <div class="stat-sub">Submitted applications</div>
+      </div>
+    </div>
+
+    <!-- ===== NAVIGATION TABS ===== -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="resume" role="tab" id="tab-resume">📄 Resume</button>
+      <button class="nav-tab" data-tab="analyze" role="tab" id="tab-analyze">🔍 Analyze Job</button>
+      <button class="nav-tab" data-tab="scanner" role="tab" id="tab-scanner">🌐 Job Scanner</button>
+      <button class="nav-tab" data-tab="applications" role="tab" id="tab-applications">
+        📋 Applications
+        <span class="badge" id="appsBadge" style="display:none">0</span>
+      </button>
+      <button class="nav-tab" data-tab="report" role="tab" id="tab-report">📊 Daily Report</button>
+    </nav>
+
+    <!-- ===== TAB: RESUME ===== -->
+    <section class="tab-panel active" id="panel-resume" role="tabpanel">
+      <div class="grid-2">
+        <!-- Upload Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">📤</span> Upload Resume</div>
+          </div>
+          <div class="card-body">
+            <div class="upload-area" id="uploadArea">
+              <input type="file" id="resumeFileInput" accept=".pdf,.docx,.txt">
+              <span class="upload-icon">📎</span>
+              <div class="upload-text">Drop your resume here or click to browse</div>
+              <div class="upload-hint">Supports PDF, DOCX, TXT</div>
+            </div>
+            <div id="uploadStatus" style="margin-top:16px; text-align:center;"></div>
+          </div>
+        </div>
+
+        <!-- Profile Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">👤</span> Candidate Profile</div>
+            <span class="status-badge analyzed" id="profileBadge" style="display:none">Loaded</span>
+          </div>
+          <div class="card-body" id="profileDisplay">
+            <div class="empty-state">
+              <div class="empty-icon">👤</div>
+              <h3>No Profile Yet</h3>
+              <p>Upload your resume to build your candidate profile.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Skills & Details -->
+      <div id="profileDetails" style="display:none; margin-top:20px;">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">⚡</span> Skills</div>
+            </div>
+            <div class="card-body">
+              <div class="skill-tags" id="skillTags"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">🔧</span> Technologies</div>
+            </div>
+            <div class="card-body">
+              <div class="skill-tags" id="techTags"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top:20px;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">💼</span> Experience</div>
+            </div>
+            <div class="card-body">
+              <ul class="section-list" id="expList"></ul>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">🚀</span> Projects</div>
+            </div>
+            <div class="card-body">
+              <ul class="section-list" id="projList"></ul>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">🎓</span> Education</div>
+            </div>
+            <div class="card-body">
+              <ul class="section-list" id="eduList"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== TAB: ANALYZE JOB ===== -->
+    <section class="tab-panel" id="panel-analyze" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">🔍</span> Analyze a Job Posting</div>
+        </div>
+        <div class="card-body">
+          <div class="form-label">Job URL or Paste Job Description</div>
+          <div class="input-group" style="margin-bottom:12px;">
+            <input type="text" class="form-input" id="jobUrlInput" placeholder="https://company.com/jobs/software-engineer or paste job text…">
+            <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeJob()">
+              <span id="analyzeBtnText">Analyze</span>
+              <span class="loading-spinner" id="analyzeSpinner" style="display:none"></span>
+            </button>
+          </div>
+          <textarea class="form-input" id="jobTextInput" rows="4" placeholder="Or paste the full job description here (optional — if URL isn't provided)…"></textarea>
+        </div>
+      </div>
+
+      <!-- Analysis Result -->
+      <div id="analysisResult" style="display:none; margin-top:20px;">
+        <!-- Job Summary -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">📋</span> Job Summary</div>
+            <span class="score-badge" id="resultScoreBadge">0</span>
+          </div>
+          <div class="card-body">
+            <div class="profile-grid" id="jobSummaryGrid"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Match Breakdown -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">📊</span> Match Breakdown</div>
+            </div>
+            <div class="card-body" id="matchBreakdown"></div>
+          </div>
+
+          <!-- Strengths & Gaps -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">💪</span> Analysis</div>
+            </div>
+            <div class="card-body" id="strengthsGaps"></div>
+          </div>
+        </div>
+
+        <!-- Generated Content -->
+        <div class="grid-2" style="margin-top:20px;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">✉️</span> Email Draft</div>
+              <button class="btn btn-ghost btn-sm" onclick="copyContent('emailPreview')">📋 Copy</button>
+            </div>
+            <div class="card-body">
+              <div class="content-preview" id="emailPreview">No email draft generated.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="icon">📝</span> Cover Letter</div>
+              <button class="btn btn-ghost btn-sm" onclick="copyContent('coverPreview')">📋 Copy</button>
+            </div>
+            <div class="card-body">
+              <div class="content-preview" id="coverPreview">No cover letter generated.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== TAB: JOB SCANNER ===== -->
+    <section class="tab-panel" id="panel-scanner" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">🌐</span> Scan Websites for Jobs</div>
+        </div>
+        <div class="card-body">
+          <div class="form-label">Enter website URLs (one per line)</div>
+          <textarea class="form-input" id="scanUrlsInput" rows="4" placeholder="https://company1.com&#10;https://company2.com/careers&#10;https://company3.com/jobs"></textarea>
+          <div style="margin-top:12px;">
+            <button class="btn btn-primary" id="scanBtn" onclick="scanJobs()">
+              <span id="scanBtnText">🔍 Start Scanning</span>
+              <span class="loading-spinner" id="scanSpinner" style="display:none"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="scanResults" style="display:none; margin-top:20px;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">📋</span> Scan Results</div>
+            <span class="status-badge draft-ready" id="scanCount">0 jobs found</span>
+          </div>
+          <div class="card-body" style="padding:0; overflow-x:auto;">
+            <table class="data-table" id="scanTable">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th>Role</th>
+                  <th>Score</th>
+                  <th>Label</th>
+                  <th>URL</th>
+                </tr>
+              </thead>
+              <tbody id="scanTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== TAB: APPLICATIONS ===== -->
+    <section class="tab-panel" id="panel-applications" role="tabpanel">
+      <!-- Filter Bar -->
+      <div class="filter-bar" id="appFilters">
+        <span class="filter-chip active" data-filter="all" onclick="filterApps('all', this)">All</span>
+        <span class="filter-chip" data-filter="Analyzed" onclick="filterApps('Analyzed', this)">Analyzed</span>
+        <span class="filter-chip" data-filter="Draft Ready" onclick="filterApps('Draft Ready', this)">Draft Ready</span>
+        <span class="filter-chip" data-filter="Pending Review" onclick="filterApps('Pending Review', this)">Pending Review</span>
+        <span class="filter-chip" data-filter="Applied" onclick="filterApps('Applied', this)">Applied</span>
+        <span class="filter-chip" data-filter="Rejected" onclick="filterApps('Rejected', this)">Rejected</span>
+      </div>
+
+      <div class="card">
+        <div class="card-body" style="padding:0; overflow-x:auto;">
+          <table class="data-table" id="appsTable">
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>Role</th>
+                <th>Score</th>
+                <th>Location</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="appsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="empty-state" id="appsEmpty" style="display:none;">
+        <div class="empty-icon">📋</div>
+        <h3>No Applications Yet</h3>
+        <p>Analyze jobs or run the scanner to start tracking applications.</p>
+      </div>
+    </section>
+
+    <!-- ===== TAB: DAILY REPORT ===== -->
+    <section class="tab-panel" id="panel-report" role="tabpanel">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">📊</span> Daily Report</div>
+          <button class="btn btn-secondary btn-sm" onclick="loadReport()">🔄 Refresh</button>
+        </div>
+        <div class="card-body" id="reportContent">
+          <div class="empty-state">
+            <div class="empty-icon">📊</div>
+            <h3>No Report Available</h3>
+            <p>Analyze some jobs first, then check back for your daily summary.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Opportunities -->
+      <div class="card" id="topOppsCard" style="display:none;">
+        <div class="card-header">
+          <div class="card-title"><span class="icon">⭐</span> Top Opportunities</div>
+        </div>
+        <div class="card-body" style="padding:0; overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Company</th>
+                <th>Role</th>
+                <th>Score</th>
+                <th>Label</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="topOppsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ===== MODAL ===== -->
+  <div class="modal-backdrop" id="modal" style="display:none;" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">Details</div>
+        <button class="modal-close" onclick="hideModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <!-- ===== TOAST CONTAINER ===== -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
